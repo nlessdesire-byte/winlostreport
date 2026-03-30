@@ -1,1 +1,1265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Win/Lost AI Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #00e5a0;
+    --accent2: #ff4d6d;
+    --accent3: #7c5cfc;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --win: #00e5a0;
+    --lost: #ff4d6d;
+  }
 
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* Upload zone */
+  .upload-section {
+    padding: 48px 0 32px;
+  }
+
+  .upload-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 56px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0,229,160,0.05) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.05);
+  }
+
+  .upload-zone:hover::before, .upload-zone.drag-over::before {
+    opacity: 1;
+  }
+
+  .upload-icon { font-size: 48px; margin-bottom: 16px; display: block; }
+
+  .upload-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .upload-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .upload-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,160,0.3); }
+
+  .upload-hint {
+    margin-top: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Column mapping */
+  #mappingSection {
+    display: none;
+    padding: 0 0 32px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 4px;
+    height: 20px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .mapping-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .mapping-item label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .mapping-item select {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .mapping-item select:focus { border-color: var(--accent); }
+
+  .data-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .preview-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .preview-table {
+    overflow-x: auto;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    background: var(--card);
+    padding: 10px 16px;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    position: sticky;
+    top: 0;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(42,42,61,0.5);
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tr:hover td { background: rgba(0,229,160,0.03); }
+
+  .analyze-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 16px 40px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .analyze-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(124,92,252,0.4);
+  }
+
+  .analyze-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Results */
+  #resultsSection { display: none; padding-bottom: 60px; }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+
+  .stat-card.win::after { background: var(--win); }
+  .stat-card.lost::after { background: var(--lost); }
+  .stat-card.total::after { background: var(--accent3); }
+  .stat-card.rate::after { background: linear-gradient(90deg, var(--win), var(--accent3)); }
+
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .stat-card.win .stat-value { color: var(--win); }
+  .stat-card.lost .stat-value { color: var(--lost); }
+  .stat-card.total .stat-value { color: var(--accent3); }
+  .stat-card.rate .stat-value { color: var(--text); }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Analysis grid */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 900px) {
+    .analysis-grid { grid-template-columns: 1fr; }
+  }
+
+  .analysis-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .analysis-card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .analysis-card-header.win { border-left: 3px solid var(--win); }
+  .analysis-card-header.lost { border-left: 3px solid var(--lost); }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .analysis-card-body { padding: 20px; }
+
+  /* Factor bars */
+  .factor-item {
+    margin-bottom: 14px;
+  }
+
+  .factor-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .factor-name {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .factor-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .factor-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .factor-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s ease;
+  }
+
+  .win .factor-fill { background: var(--win); }
+  .lost .factor-fill { background: var(--lost); }
+
+  /* AI Insight box */
+  .ai-insight-section {
+    margin-bottom: 24px;
+  }
+
+  .ai-thinking {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .ai-thinking-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .ai-avatar {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .ai-content {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .ai-content h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 16px 0 8px;
+    color: var(--accent);
+  }
+
+  .ai-content h3:first-child { margin-top: 0; }
+
+  .ai-content ul {
+    padding-left: 20px;
+    color: var(--muted);
+  }
+
+  .ai-content li { margin-bottom: 6px; }
+  .ai-content strong { color: var(--text); }
+
+  .typing-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 16px;
+    background: var(--accent);
+    margin-left: 2px;
+    animation: blink 1s infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Loading state */
+  .loading-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .loading-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    animation: loading 1.5s ease-in-out infinite;
+  }
+
+  @keyframes loading {
+    0% { width: 0%; margin-left: 0; }
+    50% { width: 60%; margin-left: 20%; }
+    100% { width: 0%; margin-left: 100%; }
+  }
+
+  .loading-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Recommendation cards */
+  .rec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 700px) { .rec-grid { grid-template-columns: 1fr; } }
+
+  .rec-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .rec-card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .rec-card ul {
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .rec-card li {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(42,42,61,0.5);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rec-card li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+  .rec-card li:last-child { border-bottom: none; }
+
+  /* Tag cloud */
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+
+  .tag.win {
+    background: rgba(0,229,160,0.1);
+    border-color: rgba(0,229,160,0.3);
+    color: var(--win);
+  }
+
+  .tag.lost {
+    background: rgba(255,77,109,0.1);
+    border-color: rgba(255,77,109,0.3);
+    color: var(--lost);
+  }
+
+  /* Reset button */
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+
+  .file-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .file-info-icon { font-size: 20px; }
+
+  .file-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .file-meta { font-size: 12px; color: var(--muted); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      <div>
+        <h1>Sales <span>Win/Lost</span> Agent</h1>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Phân tích AI · Tại sao thắng, tại sao thua</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="badge">AI POWERED</span>
+      <button class="reset-btn" id="resetBtn" onclick="resetAll()" style="display:none;">↺ Reset</button>
+    </div>
+  </header>
+
+  <!-- UPLOAD SECTION -->
+  <div class="upload-section" id="uploadSection">
+    <span class="upload-label">Bước 1 · Upload dữ liệu bán hàng</span>
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+         ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <span class="upload-icon">📊</span>
+      <div class="upload-title">Kéo thả file Excel vào đây</div>
+      <div class="upload-sub">Hỗ trợ .xlsx · .xls · .csv — Dữ liệu deals, pipeline, hoặc lịch sử bán hàng</div>
+      <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+        📂 Chọn file
+      </button>
+      <div class="upload-hint">Dữ liệu xử lý hoàn toàn trên trình duyệt · Không upload lên server</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileSelect(event)">
+  </div>
+
+  <!-- MAPPING SECTION -->
+  <div id="mappingSection">
+    <div id="fileInfoBox"></div>
+    <span class="upload-label">Bước 2 · Xác định cột dữ liệu</span>
+    <div class="section-title" style="margin-bottom:16px;">Mapping cột trong file của bạn</div>
+    <div class="mapping-grid" id="mappingGrid"></div>
+    <div class="data-preview">
+      <div class="preview-header">
+        <span>📋 Preview dữ liệu (5 hàng đầu)</span>
+        <span id="totalRows" style="color:var(--accent)"></span>
+      </div>
+      <div class="preview-table" id="previewTable"></div>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+      🤖 Phân tích với AI Agent
+    </button>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div id="resultsSection">
+
+    <!-- Stats row -->
+    <div style="padding: 32px 0 24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div class="section-title" style="margin:0">Kết quả phân tích</div>
+      <div id="analyzeTime" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)"></div>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- AI Loading -->
+    <div class="ai-insight-section">
+      <div class="ai-thinking" id="aiLoadingBox">
+        <div class="ai-thinking-header">
+          <div class="ai-avatar">🤖</div>
+          <span>AI Agent đang phân tích...</span>
+        </div>
+        <div class="loading-bar"><div class="loading-fill"></div></div>
+        <div class="loading-text" id="loadingText">Đang đọc và phân tích dữ liệu của bạn...</div>
+      </div>
+      <div class="ai-thinking hidden" id="aiResultBox">
+        <div class="ai-thinking-header">
+          <div class="ai-avatar">🤖</div>
+          <span>Phân tích từ AI Agent</span>
+        </div>
+        <div class="ai-content" id="aiContent"></div>
+      </div>
+    </div>
+
+    <!-- Factor analysis -->
+    <div class="analysis-grid" id="factorGrid"></div>
+
+    <!-- Recommendations -->
+    <div style="margin-bottom:12px;" class="section-title">💡 Khuyến nghị hành động</div>
+    <div class="rec-grid" id="recGrid"></div>
+
+  </div>
+</div>
+
+<script>
+let rawData = [];
+let headers = [];
+let fileName = '';
+let mappings = {
+  result: '',
+  reason: '',
+  product: '',
+  value: '',
+  stage: '',
+  owner: '',
+  date: ''
+};
+
+const MAPPING_LABELS = {
+  result:  { label: 'Cột KẾT QUẢ (Win/Lost)', required: true, hint: 'status, kết quả, deal status...' },
+  reason:  { label: 'Cột LÝ DO (reason/note)', required: false, hint: 'lý do, ghi chú, reason...' },
+  product: { label: 'Cột SẢN PHẨM / DỊCH VỤ', required: false, hint: 'product, sản phẩm, dịch vụ...' },
+  value:   { label: 'Cột GIÁ TRỊ (Revenue)', required: false, hint: 'giá trị, doanh thu, value...' },
+  stage:   { label: 'Cột GIAI ĐOẠN (Stage)', required: false, hint: 'stage, giai đoạn, pipeline...' },
+  owner:   { label: 'Cột NHÂN VIÊN (Owner)', required: false, hint: 'owner, nhân viên, sales rep...' },
+  date:    { label: 'Cột NGÀY (Close date)', required: false, hint: 'ngày, date, close date...' }
+};
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.add('drag-over');
+}
+function handleDragLeave(e) {
+  document.getElementById('dropZone').classList.remove('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      rawData = json;
+      headers = json.length > 0 ? Object.keys(json[0]) : [];
+      showMappingSection(file);
+    } catch(err) {
+      alert('Không đọc được file. Vui lòng kiểm tra định dạng.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function autoGuessMapping() {
+  const lower = h => h.toLowerCase();
+  const guessMap = {
+    result:  ['status', 'kết quả', 'result', 'win/lost', 'deal status', 'stage status', 'outcome', 'won', 'lost'],
+    reason:  ['lý do', 'reason', 'note', 'ghi chú', 'comment', 'nhận xét', 'lost reason', 'win reason'],
+    product: ['product', 'sản phẩm', 'dịch vụ', 'service', 'category', 'type', 'loại'],
+    value:   ['value', 'amount', 'giá trị', 'doanh thu', 'revenue', 'deal value', 'contract', 'price'],
+    stage:   ['stage', 'giai đoạn', 'pipeline', 'phase', 'bước'],
+    owner:   ['owner', 'nhân viên', 'sales rep', 'assigned', 'phụ trách', 'rep', 'account'],
+    date:    ['date', 'ngày', 'close date', 'created', 'ngày tạo', 'time']
+  };
+  headers.forEach(h => {
+    const hl = lower(h);
+    Object.keys(guessMap).forEach(key => {
+      if (!mappings[key] || mappings[key] === '') {
+        if (guessMap[key].some(k => hl.includes(k))) {
+          mappings[key] = h;
+        }
+      }
+    });
+  });
+}
+
+function showMappingSection(file) {
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('mappingSection').style.display = 'block';
+
+  // File info
+  const size = (file.size / 1024).toFixed(0) + 'KB';
+  document.getElementById('fileInfoBox').innerHTML = `
+    <div class="file-info">
+      <span class="file-info-icon">📗</span>
+      <div>
+        <div class="file-name">${file.name}</div>
+        <div class="file-meta">${rawData.length} dòng dữ liệu · ${headers.length} cột · ${size}</div>
+      </div>
+    </div>`;
+
+  document.getElementById('totalRows').textContent = `${rawData.length} records`;
+  document.getElementById('resetBtn').style.display = '';
+
+  autoGuessMapping();
+
+  // Build mapping selectors
+  const grid = document.getElementById('mappingGrid');
+  grid.innerHTML = '';
+  Object.keys(MAPPING_LABELS).forEach(key => {
+    const info = MAPPING_LABELS[key];
+    const div = document.createElement('div');
+    div.className = 'mapping-item';
+    div.innerHTML = `
+      <label>${info.label}${info.required ? ' <span style="color:var(--accent)">*</span>' : ''}</label>
+      <select id="map_${key}" onchange="mappings['${key}']=this.value;updatePreview()">
+        <option value="">(không chọn)</option>
+        ${headers.map(h => `<option value="${h}" ${mappings[key]===h?'selected':''}>${h}</option>`).join('')}
+      </select>`;
+    grid.appendChild(div);
+  });
+
+  updatePreview();
+}
+
+function updatePreview() {
+  const preview = document.getElementById('previewTable');
+  const cols = headers.slice(0, 8);
+  const rows = rawData.slice(0, 5);
+  preview.innerHTML = `<table>
+    <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function getMapping(key) {
+  const el = document.getElementById(`map_${key}`);
+  return el ? el.value : mappings[key];
+}
+
+async function startAnalysis() {
+  const resultCol = getMapping('result');
+  if (!resultCol) { alert('Vui lòng chọn cột Kết Quả (Win/Lost)!'); return; }
+
+  Object.keys(mappings).forEach(k => { mappings[k] = getMapping(k) || ''; });
+
+  document.getElementById('mappingSection').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'block';
+
+  const stats = computeStats();
+  renderStats(stats);
+  renderFactors(stats);
+  renderRecommendations(stats);
+
+  await callAI(stats);
+}
+
+function normalizeResult(val) {
+  const v = String(val).toLowerCase().trim();
+  const winWords = ['win','won','thắng','closed won','thành công','success','đã ký','ký được','close won','closed-won'];
+  const lostWords = ['lost','lose','thua','closed lost','thất bại','fail','không ký','mất','close lost','closed-lost'];
+  if (winWords.some(w => v.includes(w))) return 'win';
+  if (lostWords.some(w => v.includes(w))) return 'lost';
+  return 'other';
+}
+
+function computeStats() {
+  const rc = mappings.result;
+  const wins = [], losses = [], others = [];
+
+  rawData.forEach(row => {
+    const r = normalizeResult(row[rc] || '');
+    if (r === 'win') wins.push(row);
+    else if (r === 'lost') losses.push(row);
+    else others.push(row);
+  });
+
+  const total = wins.length + losses.length;
+  const winRate = total > 0 ? Math.round((wins.length / total) * 100) : 0;
+
+  // Reason analysis
+  const reasonCol = mappings.reason;
+  const winReasons = {}, lostReasons = {};
+  const countReasons = (rows, obj) => {
+    rows.forEach(r => {
+      const val = String(r[reasonCol] || '').trim();
+      if (val) {
+        const key = val.length > 40 ? val.slice(0,40)+'…' : val;
+        obj[key] = (obj[key] || 0) + 1;
+      }
+    });
+  };
+  if (reasonCol) {
+    countReasons(wins, winReasons);
+    countReasons(losses, lostReasons);
+  }
+
+  // Product breakdown
+  const productCol = mappings.product;
+  const winByProduct = {}, lostByProduct = {};
+  if (productCol) {
+    wins.forEach(r => { const p = r[productCol]||'N/A'; winByProduct[p]=(winByProduct[p]||0)+1; });
+    losses.forEach(r => { const p = r[productCol]||'N/A'; lostByProduct[p]=(lostByProduct[p]||0)+1; });
+  }
+
+  // Owner breakdown
+  const ownerCol = mappings.owner;
+  const winByOwner = {}, lostByOwner = {};
+  if (ownerCol) {
+    wins.forEach(r => { const o = r[ownerCol]||'N/A'; winByOwner[o]=(winByOwner[o]||0)+1; });
+    losses.forEach(r => { const o = r[ownerCol]||'N/A'; lostByOwner[o]=(lostByOwner[o]||0)+1; });
+  }
+
+  // Value
+  const valueCol = mappings.value;
+  let totalWinValue = 0, totalLostValue = 0;
+  if (valueCol) {
+    wins.forEach(r => { const v = parseFloat(String(r[valueCol]).replace(/[^0-9.-]/g,'')); if(!isNaN(v)) totalWinValue += v; });
+    losses.forEach(r => { const v = parseFloat(String(r[valueCol]).replace(/[^0-9.-]/g,'')); if(!isNaN(v)) totalLostValue += v; });
+  }
+
+  return {
+    total, wins, losses, others,
+    winCount: wins.length, lostCount: losses.length, winRate,
+    winReasons, lostReasons,
+    winByProduct, lostByProduct,
+    winByOwner, lostByOwner,
+    totalWinValue, totalLostValue,
+    topWinReasons: topN(winReasons, 5),
+    topLostReasons: topN(lostReasons, 5),
+    topWinProducts: topN(winByProduct, 5),
+    topLostProducts: topN(lostByProduct, 5),
+    topWinOwners: topN(winByOwner, 5),
+    topLostOwners: topN(lostByOwner, 5)
+  };
+}
+
+function topN(obj, n) {
+  return Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,n);
+}
+
+function fmt(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
+  return n.toFixed(0);
+}
+
+function renderStats(s) {
+  document.getElementById('analyzeTime').textContent = `Phân tích lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card win">
+      <div class="stat-label">✅ Deals Thắng</div>
+      <div class="stat-value">${s.winCount}</div>
+      <div class="stat-sub">${s.totalWinValue > 0 ? 'Giá trị: '+fmt(s.totalWinValue) : 'deals thành công'}</div>
+    </div>
+    <div class="stat-card lost">
+      <div class="stat-label">❌ Deals Thua</div>
+      <div class="stat-value">${s.lostCount}</div>
+      <div class="stat-sub">${s.totalLostValue > 0 ? 'Bỏ lỡ: '+fmt(s.totalLostValue) : 'deals thất bại'}</div>
+    </div>
+    <div class="stat-card total">
+      <div class="stat-label">📊 Tổng Deals</div>
+      <div class="stat-value">${s.total}</div>
+      <div class="stat-sub">${s.others.length > 0 ? s.others.length+' chưa xác định' : 'đã phân loại'}</div>
+    </div>
+    <div class="stat-card rate">
+      <div class="stat-label">🎯 Win Rate</div>
+      <div class="stat-value" style="color:${s.winRate>=50?'var(--win)':'var(--lost)'}">${s.winRate}%</div>
+      <div class="stat-sub">${s.winRate >= 50 ? '🔥 Trên mức trung bình' : '⚠️ Cần cải thiện'}</div>
+    </div>`;
+}
+
+function renderFactorBar(items, total, type) {
+  if (!items.length) return '<div style="color:var(--muted);font-size:13px;padding:8px 0">Không có dữ liệu cột này</div>';
+  return items.map(([name, count]) => {
+    const pct = total > 0 ? Math.round((count/total)*100) : 0;
+    return `<div class="factor-item">
+      <div class="factor-row">
+        <span class="factor-name">${name}</span>
+        <span class="factor-count">${count} (${pct}%)</span>
+      </div>
+      <div class="factor-bar ${type}"><div class="factor-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderFactors(s) {
+  const fg = document.getElementById('factorGrid');
+  const sections = [];
+
+  if (s.topWinReasons.length || s.topLostReasons.length) {
+    sections.push(`
+      <div class="analysis-card">
+        <div class="analysis-card-header win"><div class="dot" style="background:var(--win)"></div>Lý do WIN hàng đầu</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topWinReasons, s.winCount, 'win')}</div>
+      </div>
+      <div class="analysis-card">
+        <div class="analysis-card-header lost"><div class="dot" style="background:var(--lost)"></div>Lý do LOST hàng đầu</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topLostReasons, s.lostCount, 'lost')}</div>
+      </div>`);
+  }
+
+  if (s.topWinProducts.length || s.topLostProducts.length) {
+    sections.push(`
+      <div class="analysis-card">
+        <div class="analysis-card-header win"><div class="dot" style="background:var(--win)"></div>Sản phẩm Win nhiều nhất</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topWinProducts, s.winCount, 'win')}</div>
+      </div>
+      <div class="analysis-card">
+        <div class="analysis-card-header lost"><div class="dot" style="background:var(--lost)"></div>Sản phẩm Lost nhiều nhất</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topLostProducts, s.lostCount, 'lost')}</div>
+      </div>`);
+  }
+
+  if (s.topWinOwners.length || s.topLostOwners.length) {
+    sections.push(`
+      <div class="analysis-card">
+        <div class="analysis-card-header win"><div class="dot" style="background:var(--win)"></div>Nhân viên Win nhiều nhất</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topWinOwners, s.winCount, 'win')}</div>
+      </div>
+      <div class="analysis-card">
+        <div class="analysis-card-header lost"><div class="dot" style="background:var(--lost)"></div>Nhân viên Lost nhiều nhất</div>
+        <div class="analysis-card-body">${renderFactorBar(s.topLostOwners, s.lostCount, 'lost')}</div>
+      </div>`);
+  }
+
+  fg.innerHTML = sections.join('');
+}
+
+function renderRecommendations(s) {
+  const rg = document.getElementById('recGrid');
+  const topWin = s.topWinReasons.slice(0,3).map(([r])=>r);
+  const topLost = s.topLostReasons.slice(0,3).map(([r])=>r);
+  const topLostProd = s.topLostProducts.slice(0,2).map(([p])=>p);
+  const topWinProd = s.topWinProducts.slice(0,2).map(([p])=>p);
+
+  rg.innerHTML = `
+    <div class="rec-card">
+      <div class="rec-card-title"><span style="color:var(--win)">🏆</span> Nhân rộng yếu tố WIN</div>
+      <ul>
+        ${topWin.length ? topWin.map(r=>`<li>${r}</li>`).join('') : '<li>Thêm cột "Lý do" để phân tích sâu hơn</li>'}
+        ${topWinProd.length ? topWinProd.map(p=>`<li>Đẩy mạnh dòng sản phẩm: <strong>${p}</strong></li>`).join('') : ''}
+      </ul>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-title"><span style="color:var(--lost)">🔧</span> Khắc phục nguyên nhân LOST</div>
+      <ul>
+        ${topLost.length ? topLost.map(r=>`<li>Giải quyết: ${r}</li>`).join('') : '<li>Thêm cột "Lý do" để phân tích sâu hơn</li>'}
+        ${topLostProd.length ? topLostProd.map(p=>`<li>Review chiến lược cho <strong>${p}</strong></li>`).join('') : ''}
+      </ul>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-title"><span style="color:var(--accent3)">📈</span> Cải thiện Win Rate (${s.winRate}%)</div>
+      <ul>
+        ${s.winRate < 30 ? '<li>Win rate thấp — cần review toàn bộ sales process</li>' : ''}
+        ${s.winRate < 50 ? '<li>Tập trung qualify leads tốt hơn từ đầu pipeline</li>' : ''}
+        <li>Phân tích deals Win để xác định buyer persona chuẩn</li>
+        <li>Xây dựng playbook từ deals thắng điển hình</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-title"><span>🎯</span> Hành động tiếp theo</div>
+      <ul>
+        <li>Win/Lost review hàng tuần với sales team</li>
+        <li>Capture lý do lost ngay sau khi deal kết thúc</li>
+        <li>Segmentation theo sản phẩm & buyer profile</li>
+        <li>Theo dõi trend theo thời gian để thấy cải thiện</li>
+      </ul>
+    </div>`;
+}
+
+async function callAI(stats) {
+  const loadingMessages = [
+    'Đang phân tích pattern trong dữ liệu...',
+    'AI đang tổng hợp insight Win/Lost...',
+    'Đang tạo khuyến nghị chiến lược...',
+    'Hoàn thiện báo cáo phân tích...'
+  ];
+
+  let msgIdx = 0;
+  const loadingEl = document.getElementById('loadingText');
+  const msgInterval = setInterval(() => {
+    loadingEl.textContent = loadingMessages[msgIdx % loadingMessages.length];
+    msgIdx++;
+  }, 1800);
+
+  // Build summary for AI
+  const summary = buildSummaryForAI(stats);
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Bạn là chuyên gia phân tích sales B2B với 15 năm kinh nghiệm. Phân tích dữ liệu Win/Lost và đưa ra insight thực tế, súc tích bằng tiếng Việt. Trả lời theo định dạng HTML đơn giản với thẻ <h3> và <ul><li>. Không dùng markdown. Tập trung vào insight có thể hành động ngay.`,
+        messages: [{
+          role: 'user',
+          content: `Phân tích dữ liệu sales Win/Lost sau và đưa ra insight chuyên sâu:\n\n${summary}\n\nHãy phân tích:\n1. Tại sao WIN (3-4 điểm chính)\n2. Tại sao LOST (3-4 điểm chính)\n3. Cơ hội cải thiện lớn nhất (2-3 điểm)\n4. Nhận xét về win rate ${stats.winRate}%`
+        }]
+      })
+    });
+
+    clearInterval(msgInterval);
+    const data = await response.json();
+    const aiText = data.content?.map(c => c.text || '').join('') || 'Không thể lấy phân tích AI.';
+
+    document.getElementById('aiLoadingBox').classList.add('hidden');
+    const resultBox = document.getElementById('aiResultBox');
+    resultBox.classList.remove('hidden');
+    document.getElementById('aiContent').innerHTML = aiText;
+
+  } catch (err) {
+    clearInterval(msgInterval);
+    document.getElementById('aiLoadingBox').classList.add('hidden');
+    const resultBox = document.getElementById('aiResultBox');
+    resultBox.classList.remove('hidden');
+    document.getElementById('aiContent').innerHTML = generateFallbackInsight(stats);
+  }
+}
+
+function buildSummaryForAI(s) {
+  let txt = `Tổng quan:\n- Tổng deals: ${s.total}\n- Win: ${s.winCount} (${s.winRate}%)\n- Lost: ${s.lostCount}\n`;
+  if (s.totalWinValue > 0) txt += `- Giá trị Win: ${fmt(s.totalWinValue)} | Giá trị bỏ lỡ (Lost): ${fmt(s.totalLostValue)}\n`;
+  if (s.topWinReasons.length) txt += `\nTop lý do WIN:\n${s.topWinReasons.map(([r,c])=>`- ${r}: ${c} deals`).join('\n')}\n`;
+  if (s.topLostReasons.length) txt += `\nTop lý do LOST:\n${s.topLostReasons.map(([r,c])=>`- ${r}: ${c} deals`).join('\n')}\n`;
+  if (s.topWinProducts.length) txt += `\nSản phẩm WIN nhiều nhất:\n${s.topWinProducts.map(([p,c])=>`- ${p}: ${c}`).join('\n')}\n`;
+  if (s.topLostProducts.length) txt += `\nSản phẩm LOST nhiều nhất:\n${s.topLostProducts.map(([p,c])=>`- ${p}: ${c}`).join('\n')}\n`;
+  if (s.topWinOwners.length) txt += `\nTop salesperson Win:\n${s.topWinOwners.map(([o,c])=>`- ${o}: ${c}`).join('\n')}\n`;
+  if (s.topLostOwners.length) txt += `\nTop salesperson Lost:\n${s.topLostOwners.map(([o,c])=>`- ${o}: ${c}`).join('\n')}\n`;
+  return txt;
+}
+
+function generateFallbackInsight(s) {
+  const wr = s.winRate;
+  return `
+    <h3>✅ Tại sao WIN</h3>
+    <ul>
+      <li>${s.topWinReasons[0] ? `Yếu tố hàng đầu: <strong>${s.topWinReasons[0][0]}</strong> (${s.topWinReasons[0][1]} deals)` : 'Cần thêm dữ liệu cột "Lý do" để phân tích sâu hơn'}</li>
+      <li>${s.topWinProducts[0] ? `Sản phẩm mạnh nhất: <strong>${s.topWinProducts[0][0]}</strong>` : 'Xác định sản phẩm/dịch vụ có tỷ lệ win cao nhất'}</li>
+      <li>Win rate <strong>${wr}%</strong> — ${wr>=50?'trên mức trung bình ngành, cần duy trì và nhân rộng pattern thành công':'dưới mức lý tưởng, cần phân tích sâu hơn'}</li>
+    </ul>
+    <h3>❌ Tại sao LOST</h3>
+    <ul>
+      <li>${s.topLostReasons[0] ? `Nguyên nhân chính: <strong>${s.topLostReasons[0][0]}</strong> (${s.topLostReasons[0][1]} deals)` : 'Cần thêm dữ liệu lý do để phân tích'}</li>
+      <li>${s.totalLostValue > 0 ? `Tổng giá trị bỏ lỡ: <strong>${fmt(s.totalLostValue)}</strong> — đây là cơ hội cần thu hồi` : 'Đo lường giá trị deals lost để ưu tiên cải thiện đúng chỗ'}</li>
+      <li>${s.topLostProducts[0] ? `Sản phẩm gặp khó khăn nhất: <strong>${s.topLostProducts[0][0]}</strong> — cần review chiến lược` : 'Phân tích theo từng sản phẩm để tìm điểm yếu'}</li>
+    </ul>
+    <h3>🎯 Cơ hội cải thiện</h3>
+    <ul>
+      <li>Triển khai win/lost debrief ngay sau mỗi deal để capture lý do chính xác</li>
+      <li>Xây dựng deal playbook từ ${s.winCount} deals thắng — replicable patterns là chìa khóa scale</li>
+      <li>${wr < 40 ? 'Ưu tiên cải thiện qualification process ở đầu phễu để loại leads kém chất lượng sớm hơn' : 'Tập trung vào deals mid-funnel để giảm tỷ lệ thua ở giai đoạn proposal'}</li>
+    </ul>`;
+}
+
+function resetAll() {
+  rawData = []; headers = []; fileName = '';
+  Object.keys(mappings).forEach(k => mappings[k] = '');
+  document.getElementById('uploadSection').style.display = '';
+  document.getElementById('mappingSection').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('aiLoadingBox').classList.remove('hidden');
+  document.getElementById('aiResultBox').classList.add('hidden');
+}
+</script>
+</body>
+</html>
